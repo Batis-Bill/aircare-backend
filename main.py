@@ -90,6 +90,7 @@ def assistant(prompt: str, lat: float = 0, lon: float = 0):
 
     except Exception:
         return {"reply": "AI error occurred"}
+
 # 🔔 PUSH NOTIFICATION SIMULATION
 @app.get("/alerts")
 def alerts(lat: float, lon: float):
