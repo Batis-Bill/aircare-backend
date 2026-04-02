@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AirCare AI</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #0f172a;
+            color: white;
+            text-align: center;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 20px;
+            margin: 20px;
+            border-radius: 10px;
+        }
+
+        button {
+            padding: 10px;
+            margin: 5px;
+            background: #22c55e;
+            border: none;
+            color: white;
+            cursor: pointer;
+        }
+
+        input {
+            padding: 10px;
+            margin: 5px;
+        }
+
+        #chat-box {
+            height: 200px;
+            overflow-y: auto;
+            background: #111827;
+            padding: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>🌍 AirCare AI</h1>
+
+<!-- AUTH -->
+<div class="card">
+    <h2>Login / Signup</h2>
+    <input id="name" placeholder="Name">
+    <input id="email" placeholder="Email">
+    <input id="password" placeholder="Password" type="password">
+    <br>
+    <button onclick="signup()">Signup</button>
+    <button onclick="login()">Login</button>
+</div>
+
+<!-- LOCATION -->
+<div class="card">
+    <h2>Location</h2>
+    <button onclick="getLocation()">Get My Location</button>
+    <p id="location"></p>
+</div>
+
+<!-- ENVIRONMENT -->
+<div class="card">
+    <h2>Environment</h2>
+    <p id="env"></p>
+    <p id="risk"></p>
+    <p id="advice"></p>
+</div>
+
+<!-- ALERTS -->
+<div class="card">
+    <h2>Alerts</h2>
+    <p id="alerts"></p>
+</div>
+
+<!-- TREND -->
+<div class="card">
+    <h2>Pollution Trend</h2>
+    <canvas id="chart" width="300" height="150"></canvas>
+</div>
+
+<!-- AI CHAT -->
+<div class="card">
+    <h2>AI Assistant</h2>
+    <div id="chat-box"></div>
+    <input id="chat-input" placeholder="Ask about your health...">
+    <button onclick="sendMessage()">Send</button>
+</div>
+
+<script>
+const BASE_URL = "https://aircare-ai-bills.onrender.com";
+
+let lat = 0;
+let lon = 0;
+
+// 📍 GET LOCATION
+function getLocation() {
+    navigator.geolocation.getCurrentPosition(pos => {
+        lat = pos.coords.latitude;
+        lon = pos.coords.longitude;
+
+        document.getElementById("location").innerText =
+            `Lat: ${lat}, Lon: ${lon}`;
+
+        loadEnvironment();
+        loadAlerts();
+        loadTrend();
+    });
+}
+
+// 🌍 ENV DATA
+async function loadEnvironment() {
+    const res = await fetch(`${BASE_URL}/analyze?lat=${lat}&lon=${lon}`);
+    const data = await res.json();
+
+    document.getElementById("env").innerText =
+        `Temp: ${data.environment.temperature}°C | AQI: ${data.environment.aqi} | Humidity: ${data.environment.humidity}%`;
+
+    document.getElementById("risk").innerText =
+        JSON.stringify(data.risks);
+
+    document.getElementById("advice").innerText =
+        data.advice.join(", ");
+}
+
+// 🔔 ALERTS
+async function loadAlerts() {
+    const res = await fetch(`${BASE_URL}/alerts?lat=${lat}&lon=${lon}`);
+    const data = await res.json();
+
+    document.getElementById("alerts").innerText =
+        data.alerts.join(" | ");
+}
+
+// 📈 TREND
+async function loadTrend() {
+    const res = await fetch(`${BASE_URL}/trend?lat=${lat}&lon=${lon}`);
+    const data = await res.json();
+
+    const canvas = document.getElementById("chart");
+    const ctx = canvas.getContext("2d");
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    data.trend.forEach((d, i) => {
+        ctx.fillRect(i * 50, 150 - d.aqi * 20, 30, d.aqi * 20);
+        ctx.fillText(d.day, i * 50, 140);
+    });
+}
+
+// 🤖 AI CHAT
+async function sendMessage() {
+    const input = document.getElementById("chat-input").value;
+
+    const res = await fetch(`${BASE_URL}/assistant?prompt=${input}&lat=${lat}&lon=${lon}`, {
+        method: "POST"
+    });
+
+    const data = await res.json();
+
+    const chatBox = document.getElementById("chat-box");
+
+    chatBox.innerHTML += `<p><b>You:</b> ${input}</p>`;
+    chatBox.innerHTML += `<p><b>AI:</b> ${data.reply}</p>`;
+}
+
+// 🔐 SIGNUP
+async function signup() {
+    const res = await fetch(`${BASE_URL}/auth/signup`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            name: document.getElementById("name").value,
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value
+        })
+    });
+
+    alert("Signup complete");
+}
+
+// 🔐 LOGIN
+async function login() {
+    const res = await fetch(`${BASE_URL}/auth/login`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value
+        })
+    });
+
+    const data = await res.json();
+    alert("Login successful");
+}
+</script>
+
+</body>
+</html>
