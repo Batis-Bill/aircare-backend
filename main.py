@@ -109,3 +109,9 @@ def alerts(lat: float, lon: float):
         notifications.append("🦟 Malaria risk")
 
     return {"alerts": notifications}
+
+
+@app.post("/save")
+async def save_data(data: dict):
+    response = supabase.table("aircare_logs").insert(data).execute()
+    return response.data
